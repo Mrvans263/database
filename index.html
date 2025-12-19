@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Simple Supabase App</title>
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        input, button {
+            padding: 10px;
+            margin: 5px;
+            font-size: 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+    <h1>Simple Supabase Demo</h1>
+    
+    <!-- Add User Form -->
+    <div>
+        <h2>Add New User</h2>
+        <input type="text" id="nameInput" placeholder="Name">
+        <input type="email" id="emailInput" placeholder="Email">
+        <button onclick="addUserFunc()">Add User</button>
+    </div>
+    
+    <!-- Users List -->
+    <div>
+        <h2>Users List</h2>
+        <button onclick="loadUsersFunc()">Load Users</button>
+        <table id="usersTable">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Created At</th>
+                </tr>
+            </thead>
+            <tbody id="usersBody">
+                <!-- Users will appear here -->
+            </tbody>
+        </table>
+    </div>
+    
+    <script>
+        // 🔥 REPLACE THESE WITH YOUR SUPABASE CREDENTIALS
+        const SUPABASE_URL = 'https://kpiuadzvxhwhtcmpyaqh.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtwaXVhZHp2eGh3aHRjbXB5YXFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjYxMjEzMzcsImV4cCI6MjA4MTY5NzMzN30.lQKE-MxAch_bneiQ9lv-U1jST8fNsH7JXLQIut97BnE';
+        
+        // Create Supabase client - USE A DIFFERENT VARIABLE NAME
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // Function to load and display users
+        async function loadUsersFunc() {
+            try {
+                const { data: users, error } = await supabaseClient
+                    .from('users')  // Your table name
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                
+                if (error) throw error;
+                
+                const tableBody = document.getElementById('usersBody');
+                tableBody.innerHTML = '';
+                
+                users.forEach(user => {
+                    const row = tableBody.insertRow();
+                    row.innerHTML = `
+                        <td>${user.id}</td>
+                        <td>${user.name || '-'}</td>
+                        <td>${user.email || '-'}</td>
+                        <td>${new Date(user.created_at).toLocaleString()}</td>
+                    `;
+                });
+                
+                console.log('Loaded', users.length, 'users');
+            } catch (error) {
+                console.error('Error loading users:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Function to add a new user
+        async function addUserFunc() {
+            const name = document.getElementById('nameInput').value;
+            const email = document.getElementById('emailInput').value;
+            
+            if (!name || !email) {
+                alert('Please enter both name and email');
+                return;
+            }
+            
+            try {
+                const { data, error } = await supabaseClient
+                    .from('users')
+                    .insert([{ 
+                        name: name, 
+                        email: email 
+                    }])
+                    .select();
+                
+                if (error) throw error;
+                
+                alert('User added successfully!');
+                
+                // Clear inputs
+                document.getElementById('nameInput').value = '';
+                document.getElementById('emailInput').value = '';
+                
+                // Reload users
+                loadUsersFunc();
+                
+            } catch (error) {
+                console.error('Error adding user:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Function to delete a user (optional)
+        async function deleteUserFunc(id) {
+            if (!confirm('Are you sure?')) return;
+            
+            try {
+                const { error } = await supabaseClient
+                    .from('users')
+                    .delete()
+                    .eq('id', id);
+                
+                if (error) throw error;
+                
+                alert('User deleted!');
+                loadUsersFunc();
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+        
+        // Load users when page loads
+        window.onload = loadUsersFunc;
+    </script>
+</body>
+</html>
